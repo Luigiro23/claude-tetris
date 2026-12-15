@@ -230,6 +230,7 @@ function togglePause() {
   if (gameOver) return;
   paused = !paused;
   if (!paused) {
+    overlay.classList.add('hidden');
     lastTime = performance.now();
     loop(lastTime);
   } else {
@@ -253,6 +254,8 @@ function loop(ts) {
     }
   }
   draw();
+  // endGame() no puede cancelar el frame en curso, así que no se programa otro
+  if (gameOver) return;
   animId = requestAnimationFrame(loop);
 }
 
