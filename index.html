@@ -51,6 +51,18 @@
       <div class="overlay-box">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
+        <section id="records" class="records" aria-label="Récords" hidden>
+          <p id="records-notice" class="records-notice" hidden>¡Has entrado en el top 5!</p>
+          <h2 class="label">RÉCORDS</h2>
+          <ol id="records-list" class="records-list"></ol>
+          <p id="records-empty" class="records-empty">Aún no hay récords</p>
+          <p id="records-stats" class="records-stats"></p>
+          <form id="name-form" class="name-form" autocomplete="off" hidden>
+            <input id="name-input" type="text" maxlength="12" placeholder="Jugador" aria-label="Tu nombre" />
+            <button type="submit">Guardar</button>
+          </form>
+          <button id="clear-records-btn" class="clear-records" type="button" hidden>Borrar récords</button>
+        </section>
         <button id="restart-btn">Reiniciar</button>
       </div>
     </div>

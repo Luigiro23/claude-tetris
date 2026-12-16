@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Récords](#récords)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -41,7 +42,9 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Vista previa** de la siguiente pieza.
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que aumentan cada 10 líneas y aceleran la caída.
+- **Pantalla de inicio** con los récords y el botón **Jugar**.
 - **Pausa** y **Game Over** con opción de reinicio.
+- **Tabla de récords local**: las 5 mejores puntuaciones con nombre, el mejor combo y las líneas máximas en una partida.
 
 ---
 
@@ -88,6 +91,23 @@ Después abre `http://localhost:8000` en el navegador.
 
 ---
 
+## Récords
+
+Al terminar una partida, si la puntuación entra en el top 5, su fila aparece resaltada y puedes escribir tu nombre (máximo 12 caracteres) y pulsar `Enter` o **Guardar**. Si reinicias o cierras la página sin guardar, se registra con el texto escrito o, si está vacío, como «Jugador».
+
+- **Mejor combo**: piezas consecutivas que limpian al menos una línea.
+- **Líneas máximas**: líneas conseguidas en una sola partida.
+
+Ambos se actualizan en cada game over, aunque la puntuación no entre en el top. Las partidas abandonadas no cuentan. **Borrar récords** lo elimina todo y pide un segundo clic para confirmar.
+
+Los datos se guardan en el `localStorage` del navegador, en la clave `tetris.records`:
+
+```json
+{ "scores": [{ "name": "Ana", "score": 1200 }], "bestCombo": 3, "maxLines": 14 }
+```
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -98,7 +118,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para los estados **PAUSA** y **GAME OVER**.
+- Un overlay para la pantalla de inicio y los estados **PAUSA** y **GAME OVER**, con la tabla de récords en el primero y el último.
 
 ### 2. `style.css`
 
@@ -121,6 +141,9 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+showStart()                         → pantalla de inicio, sin partida en curso
+  └─ clic en "Jugar" → init()
+
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -136,7 +159,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` que actualiza los récords y muestra el overlay de **Game Over**.
 
 ---
 
@@ -158,7 +181,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~300 líneas)
+├── game.js         # Toda la lógica del Tetris (~510 líneas)
 └── README.md
 ```
 
@@ -175,6 +198,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
 | `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
+| `MAX_RECORDS`  | Puntuaciones que guarda la tabla         | `5`                   |
 | `dropInterval` | Velocidad inicial de caída en ms         | `1000`                |
 
 > Si cambias `COLS`, `ROWS` o `BLOCK`, recuerda ajustar también `width` y `height` del `<canvas id="board">` en `index.html` para que coincida (`COLS × BLOCK` × `ROWS × BLOCK`).
