@@ -12,18 +12,20 @@ Open `index.html` directly, or serve statically (`python -m http.server 8000`, t
 
 ## Architecture
 
-Three files, all loaded by `index.html` (`game.js` via a plain `<script>` at the end of `<body>`, so DOM ids are available at load):
+Four files, all loaded by `index.html` (`skins.js` then `game.js` via plain `<script>` tags at the end of `<body>`, so DOM ids are available at load):
 
 - `game.js` holds all logic as top-level functions sharing module-level mutable state (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `dropInterval`, `animId`, ...), per-game ones reset in `init()`. The page opens on `showStart()`, which keeps `gameOver = true` until `init()` runs.
-- `index.html` defines the element ids that `game.js` looks up at the top (`board`, `next-canvas`, `score`, `lines`, `level`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`, `resume-btn`, `pause-menu`, `controls-btn`, `controls-view`, `back-btn`, `start-level`, plus the records ids: `record-msg`, `name-form`, `name-input`, `records`, `records-list`, `max-combo`, `max-lines`, `reset-btn`).
-- `style.css` is presentation only. The `hidden` class toggles the overlay.
+- `skins.js` holds the `SKINS` table (piece colors, grid color, `drawBlock` per skin) and the `localStorage` preference helpers.
+- `index.html` defines the element ids that `game.js` looks up at the top (`board`, `next-canvas`, `score`, `lines`, `level`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`, `resume-btn`, `pause-menu`, `controls-btn`, `controls-view`, `back-btn`, `start-level`, plus the records ids: `record-msg`, `name-form`, `name-input`, `records`, `records-list`, `max-combo`, `max-lines`, `reset-btn`), plus `skin-menu`.
+- `style.css` is presentation only. The `hidden` class toggles the overlay. Skin theming is CSS variables overridden under `[data-skin="..."]` on `<html>`.
 
 Things that span the code and aren't obvious from one function:
 
-- Board cells are `0` or a piece type 1–7. The same index selects the shape in `PIECES` and the color in `COLORS`, so the two arrays must stay aligned (index 0 is `null`).
+- Board cells are `0` or a piece type 1–7. The same index selects the shape in `PIECES` and the color in each skin's `colors`, so these arrays must stay aligned (index 0 is `null`). A new skin needs an entry in `SKINS`, a `<button>` in `#skin-menu` in `index.html` and a `[data-skin]` block in `style.css`.
 - Game loop: `loop` is driven by `requestAnimationFrame`. It accumulates `dropAccum` and drops one row when it reaches `dropInterval`. Pause and game over both stop it with `cancelAnimationFrame(animId)`. Resume and `init()` restart it. Anything that ends or restarts the game must cancel `animId`, or two loops will run.
 - Piece lifecycle: `lockPiece` → `merge` → `clearLines` → `spawn`. `spawn` promotes `next` to `current` and calls `endGame()` if the new piece collides at once. `endGame` doesn't stop `lockPiece`'s caller, so code after `lockPiece` still runs on the dead game.
 - Pause menu: the overlay is shared by pause, the controls list and game over, so `showOverlay(mode)` (start, pause, game over) and `showControls` set the visibility of every block. The `keydown` handler returns early while `gameOver`, so the name input can take any letter. Close it with `closeOverlay()`, which also blurs the focused button and ignores auto-repeat from keys held while resuming.
+- `draw()` needs a current piece, so anything that repaints outside the loop (skin change) goes through `redraw()`, which handles the start screen.
 - Rotation (`rotateCW`/`tryRotate`) uses a simple horizontal kick list `[0,-1,1,-2,2]`. It is not SRS.
 - Scoring and speed live in `clearLines` and the drop functions: `LINE_SCORES[cleared] * level`, 2 points per cell for hard drop, 1 per row for soft drop. Level is `startLevel + floor(lines/10)`, and `dropInterval = speedForLevel(level) = max(100, 1000 - (level-1)*90)`. `startLevel` is read from the `#start-level` select only in `init()`, so changing it mid-game affects the next game.
 - Records persist in `localStorage` under `tetris-records` (`{ top, maxCombo, maxLines }`). `maxCombo`/`maxLines` are saved in `clearLines`; a top-5 score is held in `pendingScore` until `commitRecord()` (name form submit, or `init()` on restart). `showOverlay(mode)` configures the shared overlay.

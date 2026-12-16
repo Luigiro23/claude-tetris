@@ -9,8 +9,14 @@
 <body>
   <main class="app">
   <h1 class="title" aria-label="Tetris">
-    <span style="color:#4dd0e1">T</span><span style="color:#ffd54f">E</span><span style="color:#ba68c8">T</span><span style="color:#81c784">R</span><span style="color:#e57373">I</span><span style="color:#ffb74d">S</span>
+    <span>T</span><span>E</span><span>T</span><span>R</span><span>I</span><span>S</span>
   </h1>
+  <div id="skin-menu" class="skin-menu" role="group" aria-label="Skin">
+    <button type="button" value="retro">Retro</button>
+    <button type="button" value="neon">Neon</button>
+    <button type="button" value="pastel">Pastel</button>
+    <button type="button" value="pixel">Pixel art</button>
+  </div>
   <div class="wrapper">
     <div class="game-container">
       <canvas id="board" width="300" height="600"></canvas>
@@ -92,6 +98,7 @@
   </div>
   </main>
 
+  <script src="skins.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
