@@ -4,17 +4,6 @@ const COLS = 10;
 const ROWS = 20;
 const BLOCK = 30;
 
-const COLORS = [
-  null,
-  '#4dd0e1', // I - cyan
-  '#ffd54f', // O - yellow
-  '#ba68c8', // T - purple
-  '#81c784', // S - green
-  '#e57373', // Z - red
-  '#7986cb', // J - indigo
-  '#ffb74d', // L - orange
-];
-
 const PIECES = [
   null,
   [[0,0,0,0],[1,1,1,1],[0,0,0,0],[0,0,0,0]], // I
@@ -28,6 +17,112 @@ const PIECES = [
 
 const LINE_SCORES = [0, 100, 300, 500, 800];
 
+// Textura 10×10 de la skin Pixel art: l = luz, d = sombra, o = contorno, . = color base
+const PIXEL_TEXTURE = [
+  'oooooooooo',
+  'ollllllldo',
+  'ol......do',
+  'ol.ll.d.do',
+  'ol.l.d..do',
+  'ol..d.d.do',
+  'ol.d.d..do',
+  'ol......do',
+  'oddddddddo',
+  'oooooooooo',
+];
+const PIXEL_SHADES = { l: 'rgba(255,255,255,0.5)', d: 'rgba(0,0,0,0.3)', o: 'rgba(0,0,0,0.65)' };
+
+function roundedRect(context, x, y, w, h, radius) {
+  context.beginPath();
+  context.moveTo(x + radius, y);
+  context.arcTo(x + w, y, x + w, y + h, radius);
+  context.arcTo(x + w, y + h, x, y + h, radius);
+  context.arcTo(x, y + h, x, y, radius);
+  context.arcTo(x, y, x + w, y, radius);
+  context.closePath();
+}
+
+// Cada paleta está alineada con PIECES: null, I, O, T, S, Z, J, L.
+// draw recibe la esquina superior izquierda de la celda en píxeles.
+// Con cached: true el bloque se pinta una sola vez y después se copia (ver blockSprite).
+// drawGhost (opcional) refuerza el contorno de la pieza fantasma donde el alpha no basta.
+const SKINS = {
+  retro: {
+    colors: [null, '#4dd0e1', '#ffd54f', '#ba68c8', '#81c784', '#e57373', '#7986cb', '#ffb74d'],
+    grid: '#22222e',
+    cached: false,
+    draw(context, px, py, size, color) {
+      context.fillStyle = color;
+      context.fillRect(px + 1, py + 1, size - 2, size - 2);
+      // highlight
+      context.fillStyle = 'rgba(255,255,255,0.12)';
+      context.fillRect(px + 1, py + 1, size - 2, 4);
+    },
+  },
+  neon: {
+    colors: [null, '#00f0ff', '#fff200', '#d94dff', '#39ff14', '#ff2e63', '#4d7cff', '#ff9100'],
+    grid: '#1c1c3a',
+    cached: true,
+    blend: 'lighter', // los glows vecinos se suman sin depender del orden de dibujo
+    draw(context, px, py, size, color) {
+      context.shadowColor = color;
+      context.shadowBlur = 12;
+      context.fillStyle = color;
+      context.fillRect(px + 3, py + 3, size - 6, size - 6);
+      context.shadowBlur = 0;
+      context.fillStyle = 'rgba(0,0,0,0.5)';
+      context.fillRect(px + 6, py + 6, size - 12, size - 12);
+    },
+    drawGhost(context, px, py, size, color) {
+      context.strokeStyle = color;
+      context.strokeRect(px + 4, py + 4, size - 8, size - 8);
+    },
+  },
+  pastel: {
+    colors: [null, '#8fd3e8', '#f7d98b', '#cdb0ec', '#a5dbb0', '#f5a9b4', '#a6b8f0', '#f9c19c'],
+    grid: '#ece4f2',
+    cached: true,
+    draw(context, px, py, size, color) {
+      context.fillStyle = color;
+      roundedRect(context, px + 1, py + 1, size - 2, size - 2, 8);
+      context.fill();
+      context.fillStyle = 'rgba(255,255,255,0.45)';
+      roundedRect(context, px + 6, py + 5, size - 12, 5, 2.5);
+      context.fill();
+    },
+    drawGhost(context, px, py, size) {
+      context.strokeStyle = '#9484b0';
+      roundedRect(context, px + 2, py + 2, size - 4, size - 4, 7);
+      context.stroke();
+    },
+  },
+  pixel: {
+    colors: [null, '#29adff', '#ffec27', '#b55ce6', '#00d436', '#ff2d5f', '#4a6cf7', '#ffa300'],
+    grid: '#1f2f55',
+    cached: true,
+    draw(context, px, py, size, color) {
+      context.fillStyle = color;
+      context.fillRect(px, py, size, size);
+      const texel = size / PIXEL_TEXTURE.length;
+      PIXEL_TEXTURE.forEach((row, r) => {
+        [...row].forEach((shade, c) => {
+          if (shade === '.') return;
+          context.fillStyle = PIXEL_SHADES[shade];
+          context.fillRect(px + c * texel, py + r * texel, texel, texel);
+        });
+      });
+    },
+    drawGhost(context, px, py, size, color) {
+      context.strokeStyle = color;
+      context.lineWidth = 3;
+      context.strokeRect(px + 4.5, py + 4.5, size - 9, size - 9);
+    },
+  },
+};
+const DEFAULT_SKIN = 'retro';
+const SKIN_KEY = 'tetris.skin';
+const SPRITE_MARGIN = 16; // espacio para que el glow no se recorte
+
 const canvas = document.getElementById('board');
 const ctx = canvas.getContext('2d');
 const nextCanvas = document.getElementById('next-canvas');
@@ -39,8 +134,11 @@ const overlay = document.getElementById('overlay');
 const overlayTitle = document.getElementById('overlay-title');
 const overlayScore = document.getElementById('overlay-score');
 const restartBtn = document.getElementById('restart-btn');
+const skinButtons = document.querySelectorAll('.skin-btn');
 
 let board, current, next, score, lines, level, paused, gameOver, lastTime, dropAccum, dropInterval, animId;
+let skin = SKINS[DEFAULT_SKIN];
+let sprites = {};
 
 function createBoard() {
   return Array.from({ length: ROWS }, () => new Array(COLS).fill(0));
@@ -156,20 +254,40 @@ function updateHUD() {
   levelEl.textContent = level;
 }
 
+// shadowBlur y la textura son caros a 60 fps: se pintan una vez por color y tamaño
+function blockSprite(colorIndex, size) {
+  const key = `${colorIndex}-${size}`;
+  if (!sprites[key]) {
+    const sprite = document.createElement('canvas');
+    sprite.width = sprite.height = size + SPRITE_MARGIN * 2;
+    skin.draw(sprite.getContext('2d'), SPRITE_MARGIN, SPRITE_MARGIN, size, skin.colors[colorIndex]);
+    sprites[key] = sprite;
+  }
+  return sprites[key];
+}
+
 function drawBlock(context, x, y, colorIndex, size, alpha) {
   if (!colorIndex) return;
-  const color = COLORS[colorIndex];
+  const px = x * size;
+  const py = y * size;
+  context.save();
   context.globalAlpha = alpha ?? 1;
-  context.fillStyle = color;
-  context.fillRect(x * size + 1, y * size + 1, size - 2, size - 2);
-  // highlight
-  context.fillStyle = 'rgba(255,255,255,0.12)';
-  context.fillRect(x * size + 1, y * size + 1, size - 2, 4);
-  context.globalAlpha = 1;
+  context.globalCompositeOperation = skin.blend ?? 'source-over';
+  if (skin.cached) {
+    context.drawImage(blockSprite(colorIndex, size), px - SPRITE_MARGIN, py - SPRITE_MARGIN);
+  } else {
+    skin.draw(context, px, py, size, skin.colors[colorIndex]);
+  }
+  if (skin.drawGhost && alpha < 1) {
+    context.globalAlpha = 0.6;
+    context.lineWidth = 1.5;
+    skin.drawGhost(context, px, py, size, skin.colors[colorIndex]);
+  }
+  context.restore();
 }
 
 function drawGrid() {
-  ctx.strokeStyle = '#22222e';
+  ctx.strokeStyle = skin.grid;
   ctx.lineWidth = 0.5;
   for (let c = 1; c < COLS; c++) {
     ctx.beginPath();
@@ -216,6 +334,35 @@ function drawNext() {
   for (let r = 0; r < shape.length; r++)
     for (let c = 0; c < shape[r].length; c++)
       drawBlock(nextCtx, offX + c, offY + r, shape[r][c], NB);
+}
+
+function loadSkin() {
+  try {
+    const saved = localStorage.getItem(SKIN_KEY);
+    return Object.keys(SKINS).includes(saved) ? saved : DEFAULT_SKIN;
+  } catch {
+    return DEFAULT_SKIN;
+  }
+}
+
+function saveSkin(name) {
+  try {
+    localStorage.setItem(SKIN_KEY, name);
+  } catch {
+    // almacenamiento bloqueado: la skin solo dura esta sesión
+  }
+}
+
+function applySkin(name) {
+  skin = SKINS[name];
+  sprites = {};
+  document.body.dataset.skin = name;
+  skinButtons.forEach(btn => btn.setAttribute('aria-pressed', btn.dataset.skin === name));
+  // en pausa y game over el bucle está parado, así que hay que redibujar aquí
+  if (current) {
+    draw();
+    drawNext();
+  }
 }
 
 function endGame() {
@@ -280,6 +427,9 @@ function init() {
 document.addEventListener('keydown', e => {
   if (e.code === 'KeyP') { togglePause(); return; }
   if (paused || gameOver) return;
+  // con el foco en un botón (Tab), espacio lo pulsa en lugar de soltar la pieza
+  if (e.code === 'Space' && e.target.closest('button')) return;
+  if (e.code.startsWith('Arrow')) e.preventDefault(); // que no desplacen la página
   switch (e.code) {
     case 'ArrowLeft':
       if (!collide(current.shape, current.x - 1, current.y)) current.x--;
@@ -304,4 +454,11 @@ document.addEventListener('keydown', e => {
 
 restartBtn.addEventListener('click', init);
 
+skinButtons.forEach(btn => btn.addEventListener('click', () => {
+  applySkin(btn.dataset.skin);
+  saveSkin(btn.dataset.skin);
+  btn.blur(); // que espacio no vuelva a pulsar el botón durante la partida
+}));
+
+applySkin(loadSkin());
 init();
