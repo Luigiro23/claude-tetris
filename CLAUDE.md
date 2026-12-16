@@ -12,15 +12,16 @@ Open `index.html` directly, or serve statically (`python -m http.server 8000`, t
 
 ## Architecture
 
-Three files, all loaded by `index.html` (`game.js` via a plain `<script>` at the end of `<body>`, so DOM ids are available at load):
+Four files, all loaded by `index.html` (`skins.js` then `game.js` via plain `<script>` tags at the end of `<body>`, so DOM ids are available at load):
 
 - `game.js` holds all logic as top-level functions sharing module-level mutable state (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `dropInterval`, `animId`, ...), all reset in `init()`.
-- `index.html` defines the element ids that `game.js` looks up at the top (`board`, `next-canvas`, `score`, `lines`, `level`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`).
-- `style.css` is presentation only. The `hidden` class toggles the overlay.
+- `skins.js` holds the `SKINS` table (piece colors, grid color, `drawBlock` per skin) and the `localStorage` preference helpers.
+- `index.html` defines the element ids that `game.js` looks up at the top (`board`, `next-canvas`, `score`, `lines`, `level`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`, `skin-menu`).
+- `style.css` is presentation only. The `hidden` class toggles the overlay. Skin theming is CSS variables overridden under `[data-skin="..."]` on `<html>`.
 
 Things that span the code and aren't obvious from one function:
 
-- Board cells are `0` or a piece type 1–7. The same index selects the shape in `PIECES` and the color in `COLORS`, so the two arrays must stay aligned (index 0 is `null`).
+- Board cells are `0` or a piece type 1–7. The same index selects the shape in `PIECES` and the color in each skin's `colors`, so these arrays must stay aligned (index 0 is `null`). A new skin needs an entry in `SKINS`, a `<button>` in `#skin-menu` in `index.html` and a `[data-skin]` block in `style.css`.
 - Game loop: `loop` is driven by `requestAnimationFrame`. It accumulates `dropAccum` and drops one row when it reaches `dropInterval`. Pause and game over both stop it with `cancelAnimationFrame(animId)`. Resume and `init()` restart it. Anything that ends or restarts the game must cancel `animId`, or two loops will run.
 - Piece lifecycle: `lockPiece` → `merge` → `clearLines` → `spawn`. `spawn` promotes `next` to `current` and calls `endGame()` if the new piece collides at once. `endGame` doesn't stop `lockPiece`'s caller, so code after `lockPiece` still runs on the dead game.
 - Rotation (`rotateCW`/`tryRotate`) uses a simple horizontal kick list `[0,-1,1,-2,2]`. It is not SRS.
