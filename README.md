@@ -17,6 +17,7 @@ Implementación del clásico **Tetris** en JavaScript vanilla, usando HTML5 Canv
     - [Opción 1: abrir el archivo directamente](#opción-1-abrir-el-archivo-directamente)
     - [Opción 2: servidor local (recomendado)](#opción-2-servidor-local-recomendado)
   - [Controles](#controles)
+  - [Récords](#récords)
   - [Cómo funciona](#cómo-funciona)
     - [1. `index.html`](#1-indexhtml)
     - [2. `style.css`](#2-stylecss)
@@ -42,7 +43,9 @@ Es una versión jugable del Tetris clásico con todas las mecánicas que esperar
 - **Sistema de puntuación** clásico de Tetris (100 / 300 / 500 / 800 multiplicado por nivel).
 - **Niveles** que parten del nivel inicial elegido, suben cada 10 líneas y aceleran la caída.
 - **Menú de pausa** con reanudar, reiniciar, lista de controles y selector de nivel inicial (1–10).
+- **Pantalla de inicio** con los récords y el botón **Jugar**.
 - **Game Over** con opción de reinicio.
+- **Tabla de récords local**: las 5 mejores puntuaciones con nombre, el mejor combo y las líneas máximas en una partida.
 
 ---
 
@@ -91,6 +94,23 @@ En el menú de pausa se navega con `Tab`, se activa con `Enter` o `Espacio` y el
 
 ---
 
+## Récords
+
+Al terminar una partida, si la puntuación entra en el top 5, su fila aparece resaltada y puedes escribir tu nombre (máximo 12 caracteres) y pulsar `Enter` o **Guardar**. Si reinicias o cierras la página sin guardar, se registra con el texto escrito o, si está vacío, como «Jugador».
+
+- **Mejor combo**: piezas consecutivas que limpian al menos una línea.
+- **Líneas máximas**: líneas conseguidas en una sola partida.
+
+Ambos se actualizan en cada game over, aunque la puntuación no entre en el top. Las partidas abandonadas no cuentan. **Borrar récords** lo elimina todo y pide un segundo clic para confirmar.
+
+Los datos se guardan en el `localStorage` del navegador, en la clave `tetris.records`:
+
+```json
+{ "scores": [{ "name": "Ana", "score": 1200 }], "bestCombo": 3, "maxLines": 14 }
+```
+
+---
+
 ## Cómo funciona
 
 El juego se compone de tres archivos que cooperan:
@@ -101,7 +121,7 @@ Define la estructura visual:
 
 - Un `<canvas id="board">` de **300 × 600** píxeles donde se renderiza el tablero.
 - Un panel lateral con `SCORE`, `LINES`, `LEVEL`, vista de la siguiente pieza y la lista de controles.
-- Un overlay para **GAME OVER** (`#overlay`) y otro para el **menú de pausa** (`#pause-overlay`).
+- Un overlay para la pantalla de inicio y **GAME OVER** (`#overlay`), ambos con la tabla de récords, y otro para el **menú de pausa** (`#pause-overlay`).
 
 ### 2. `style.css`
 
@@ -124,6 +144,9 @@ Contiene toda la lógica del juego. A grandes rasgos:
 ### Flujo del juego
 
 ```
+showStart()                         → pantalla de inicio, sin partida en curso
+  └─ clic en "Jugar" → init()
+
 init()
   ├─ createBoard()                  → matriz vacía
   ├─ next = randomPiece()
@@ -139,7 +162,7 @@ init()
    keydown → mover / rotar / soft-drop / hard-drop / pausa
 ```
 
-Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` y se muestra el overlay de **Game Over**.
+Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara `endGame()` que actualiza los récords y muestra el overlay de **Game Over**.
 
 ---
 
@@ -161,7 +184,7 @@ Cuando una pieza recién generada ya colisiona al aparecer (`spawn`), se dispara
 03-tetris/
 ├── index.html      # Estructura del DOM y canvas
 ├── style.css       # Estilos del juego (dark theme)
-├── game.js         # Toda la lógica del Tetris (~370 líneas)
+├── game.js         # Toda la lógica del Tetris
 └── README.md
 ```
 
@@ -178,6 +201,7 @@ Algunos parámetros fáciles de tunear en `game.js`:
 | `BLOCK`        | Tamaño en píxeles de cada celda          | `30`                  |
 | `COLORS`       | Paleta de colores por tipo de pieza      | 7 colores             |
 | `LINE_SCORES`  | Puntos por 1, 2, 3 o 4 líneas eliminadas | `[0,100,300,500,800]` |
+| `MAX_RECORDS`  | Puntuaciones que guarda la tabla         | `5`                   |
 
 La velocidad de caída de cada nivel se ajusta en `dropIntervalFor`.
 
