@@ -41,17 +41,42 @@
             <li><kbd>↑</kbd> rotar</li>
             <li><kbd>↓</kbd> bajar</li>
             <li><kbd>Space</kbd> caída</li>
-            <li><kbd>P</kbd> pausa</li>
+            <li><kbd>P</kbd><kbd>Esc</kbd> pausa</li>
           </ul>
         </div>
       </aside>
     </div>
 
     <div id="overlay" class="overlay hidden">
-      <div class="overlay-box">
+      <div class="overlay-box" role="dialog" aria-modal="true" aria-labelledby="overlay-title">
         <p id="overlay-title">GAME OVER</p>
         <p id="overlay-score"></p>
-        <button id="restart-btn">Reiniciar</button>
+
+        <div id="gameover-view" class="menu-view">
+          <button id="restart-btn" class="menu-btn primary" type="button">Reiniciar</button>
+        </div>
+
+        <div id="pause-view" class="menu-view hidden">
+          <button id="resume-btn" class="menu-btn primary" type="button">Reanudar</button>
+          <button id="pause-restart-btn" class="menu-btn" type="button">Reiniciar</button>
+          <button id="controls-btn" class="menu-btn" type="button">Ver controles</button>
+          <div class="level-picker">
+            <label for="start-level">Nivel inicial: <output id="start-level-value" for="start-level">1</output></label>
+            <input id="start-level" type="range" min="1" max="10" step="1" value="1" autocomplete="off" aria-describedby="start-level-hint" />
+            <small id="start-level-hint">Se aplica en la próxima partida</small>
+          </div>
+        </div>
+
+        <div id="controls-view" class="menu-view hidden">
+          <ul class="controls-list">
+            <li><span><kbd>←</kbd> <kbd>→</kbd></span> Mover</li>
+            <li><span><kbd>↑</kbd> <kbd>X</kbd></span> Rotar</li>
+            <li><span><kbd>↓</kbd></span> Bajar más rápido</li>
+            <li><span><kbd>Espacio</kbd></span> Caída instantánea</li>
+            <li><span><kbd>P</kbd> <kbd>Esc</kbd></span> Pausar / reanudar</li>
+          </ul>
+          <button id="controls-back-btn" class="menu-btn primary" type="button">Volver</button>
+        </div>
       </div>
     </div>
   </div>

@@ -15,8 +15,8 @@ Open `index.html` directly, or serve statically (`python -m http.server 8000`, t
 Three files, all loaded by `index.html` (`game.js` via a plain `<script>` at the end of `<body>`, so DOM ids are available at load):
 
 - `game.js` holds all logic as top-level functions sharing module-level mutable state (`board`, `current`, `next`, `score`, `lines`, `level`, `paused`, `gameOver`, `dropInterval`, `animId`, ...), all reset in `init()`.
-- `index.html` defines the element ids that `game.js` looks up at the top (`board`, `next-canvas`, `score`, `lines`, `level`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`).
-- `style.css` is presentation only. The `hidden` class toggles the overlay.
+- `index.html` defines the element ids that `game.js` looks up at the top (`board`, `next-canvas`, `score`, `lines`, `level`, `overlay`, `overlay-title`, `overlay-score`, `restart-btn`, plus the pause menu buttons, start-level slider and overlay views).
+- `style.css` is presentation only. The `hidden` class toggles the overlay and its views.
 
 Things that span the code and aren't obvious from one function:
 
@@ -24,5 +24,6 @@ Things that span the code and aren't obvious from one function:
 - Game loop: `loop` is driven by `requestAnimationFrame`. It accumulates `dropAccum` and drops one row when it reaches `dropInterval`. Pause and game over both stop it with `cancelAnimationFrame(animId)`. Resume and `init()` restart it. Anything that ends or restarts the game must cancel `animId`, or two loops will run.
 - Piece lifecycle: `lockPiece` → `merge` → `clearLines` → `spawn`. `spawn` promotes `next` to `current` and calls `endGame()` if the new piece collides at once. `endGame` doesn't stop `lockPiece`'s caller, so code after `lockPiece` still runs on the dead game.
 - Rotation (`rotateCW`/`tryRotate`) uses a simple horizontal kick list `[0,-1,1,-2,2]`. It is not SRS.
-- Scoring and speed live in `clearLines` and the drop functions: `LINE_SCORES[cleared] * level`, 2 points per cell for hard drop, 1 per row for soft drop. Level is `floor(lines/10)+1`, and `dropInterval = max(100, 1000 - (level-1)*90)`.
+- Scoring and speed live in `clearLines` and the drop functions: `LINE_SCORES[cleared] * level`, 2 points per cell for hard drop, 1 per row for soft drop. Level is `baseLevel + floor(lines/10)`, and `dropIntervalFor(level)` is `max(100, 1000 - (level-1)*90)`. `init()` reads `baseLevel` from the start-level slider, so changing the slider never affects the game in progress.
+- Overlay: one overlay with three views (`gameover`, `pause`, `controls`) switched by `showOverlay`. While `paused`, keydown goes to `handleMenuKey`, never to the game; keys pressed in the menu are kept in `menuKeys` so their auto-repeat is ignored after resuming.
 - Board size: `COLS`, `ROWS` and `BLOCK` in `game.js` must match the `width`/`height` attributes of `<canvas id="board">` in `index.html` (`COLS*BLOCK` × `ROWS*BLOCK`, currently 300×600). The next-piece canvas is a separate 120×120 canvas drawn on a 4×4 grid of 30px cells.
